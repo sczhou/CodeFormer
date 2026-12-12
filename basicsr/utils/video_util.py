@@ -3,6 +3,8 @@ The code is modified from the Real-ESRGAN:
 https://github.com/xinntao/Real-ESRGAN/blob/master/inference_realesrgan_video.py
 
 '''
+from fractions import Fraction
+
 import cv2
 import sys
 import numpy as np
@@ -21,7 +23,15 @@ def get_video_meta_info(video_path):
     has_audio = any(stream['codec_type'] == 'audio' for stream in probe['streams'])
     ret['width'] = video_streams[0]['width']
     ret['height'] = video_streams[0]['height']
-    ret['fps'] = eval(video_streams[0]['avg_frame_rate'])
+    ret['fps'] = None
+    for key in ('avg_frame_rate', 'r_frame_rate'):
+        try:
+            rate = Fraction(video_streams[0].get(key, '0'))
+        except (ValueError, ZeroDivisionError):
+            continue
+        if rate > 0:
+            ret['fps'] = float(rate)
+            break
     ret['audio'] = ffmpeg.input(video_path).audio if has_audio else None
     ret['nb_frames'] = int(video_streams[0]['nb_frames'])
     return ret
